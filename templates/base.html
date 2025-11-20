@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Tourism Recommendation System{% endblock %}</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      .navbar-brand {
+        font-weight: bold;
+        font-size: 1.5rem;
+      }
+      .card {
+        transition: transform 0.2s;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .card:hover {
+        transform: translateY(-2px);
+      }
+      .metric-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+      .rating-stars {
+        color: #ffc107;
+      }
+      .review-card {
+        border-left: 4px solid #28a745;
+        background: #f8f9fa;
+      }
+      .admin-badge {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+      }
+      .user-badge {
+        background: linear-gradient(135deg, #4ecdc4 0%, #44a08d 100%);
+      }
+      .sidebar-nav {
+        background: linear-gradient(135deg, #2e86ab 0%, #1a5f7a 100%);
+      }
+      .footer {
+        background: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+      }
+      body {
+        background-color: #f5f7fa;
+      }
+      .main-content {
+        min-height: calc(100vh - 200px);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+      <div class="container">
+        <a
+          class="navbar-brand"
+          href="{{ url_for('index') if session.user_id else url_for('login') }}"
+        >
+          <i class="fas fa-globe-americas"></i> Tourism System
+        </a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNav"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          {% if session.user_id %}
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('dashboard') }}">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('destinations') }}">
+                <i class="fas fa-map-marker-alt"></i> Destinations
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('reviews') }}">
+                <i class="fas fa-star"></i> Reviews
+              </a>
+            </li>
+            {% if session.role == 'admin' %}
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('users') }}">
+                <i class="fas fa-users"></i> Manage Users
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+
+          <ul class="navbar-nav">
+            <li class="nav-item dropdown">
+              <a
+                class="nav-link dropdown-toggle d-flex align-items-center"
+                href="#"
+                id="navbarDropdown"
+                role="button"
+                data-bs-toggle="dropdown"
+              >
+                <i class="fas fa-user-circle me-2"></i>
+                {{ session.username }} {% if session.role == 'admin' %}
+                <span class="badge bg-danger ms-2">Admin</span>
+                {% else %}
+                <span class="badge bg-info ms-2">User</span>
+                {% endif %}
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end">
+                {% if session.role == 'user' %}
+                <li>
+                  <a class="dropdown-item" href="{{ url_for('user_profile') }}">
+                    <i class="fas fa-user-edit"></i> My Profile
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" href="{{ url_for('my_reviews') }}">
+                    <i class="fas fa-star me-2"></i> My Reviews
+                  </a>
+                </li>
+                <li><hr class="dropdown-divider" /></li>
+                {% endif %}
+                <li>
+                  <a
+                    class="dropdown-item text-danger"
+                    href="{{ url_for('logout') }}"
+                  >
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ul>
+          {% else %}
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('login') }}">
+                <i class="fas fa-sign-in-alt"></i> Login
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('signup') }}">
+                <i class="fas fa-user-plus"></i> Sign Up
+              </a>
+            </li>
+          </ul>
+          {% endif %}
+        </div>
+      </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    <div class="container mt-3">
+      {% with messages = get_flashed_messages(with_categories=true) %} {% if
+      messages %} {% for category, message in messages %}
+      <div
+        class="alert alert-{{ 'danger' if category == 'error' else category if category in ['success', 'warning', 'info'] else 'primary' }} alert-dismissible fade show"
+      >
+        <i
+          class="fas fa-{{ 'exclamation-triangle' if category == 'warning' else 'info-circle' if category == 'info' else 'check-circle' if category == 'success' else 'exclamation-circle' }}"
+        ></i>
+        {{ message }}
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="alert"
+        ></button>
+      </div>
+      {% endfor %} {% endif %} {% endwith %}
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mt-4 main-content">
+      {% block content %}{% endblock %}
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer bg-light text-center py-4 mt-5">
+      <div class="container">
+        <div class="row">
+          <div class="col-md-6 text-md-start">
+            <p class="mb-0">
+              <strong>&copy; 2024 Tourism Recommendation System</strong><br />
+              <small class="text-muted"
+                >Discover amazing destinations worldwide</small
+              >
+            </p>
+          </div>
+          <div class="col-md-6 text-md-end">
+            {% if session.user_id %}
+            <p class="mb-0">
+              <small class="text-muted">
+                Logged in as: <strong>{{ session.username }}</strong>
+                <span
+                  class="badge bg-{{ 'danger' if session.role == 'admin' else 'info' }}"
+                >
+                  {{ session.role|title }}
+                </span>
+              </small>
+            </p>
+            {% endif %}
+            <small class="text-muted">
+              <i class="fas fa-heart text-danger"></i> Made with love for
+              travelers
+            </small>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

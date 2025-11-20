@@ -1,0 +1,534 @@
+{% extends "base.html" %}
+
+{% block title %}{{ destination.DName }} - Tourism System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Hero Section with Image -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="position-relative">
+                <!-- Main Destination Image -->
+                <div id="mainDestinationImage" 
+                     style="height: 400px; background: linear-gradient(135deg, #6c757d, #495057); 
+                            border-radius: 10px; overflow: hidden; position: relative;
+                            display: flex; align-items: center; justify-content: center; 
+                            color: white; font-size: 18px;"
+                     data-dest-id="{{ destination.Dest_Id }}"
+                     data-dest-name="{{ destination.DName|e }}">
+                    <div class="text-center">
+                        <i class="fas fa-image fa-3x mb-3"></i><br>
+                        <span>Loading destination image...</span>
+                    </div>
+                </div>
+                
+                <!-- Admin Upload Button (Only visible when no image exists) -->
+                {% if session.role == 'admin' %}
+                <div id="adminUploadSection" class="position-absolute top-50 start-50 translate-middle text-center" style="display: none;">
+                    <button type="button" class="btn btn-warning btn-lg mb-3" onclick="showUploadModal()">
+                        <i class="fas fa-upload"></i> Upload Image
+                    </button>
+                    <p class="text-white">As an admin, you can upload an image for this destination</p>
+                </div>
+                
+                <!-- Admin Controls (Visible when image exists) -->
+                <div id="adminImageControls" class="position-absolute top-0 start-0 m-3" style="display: none;">
+                    <div class="btn-group-vertical">
+                        <button type="button" class="btn btn-sm btn-success mb-1" onclick="showUploadModal()" title="Replace Image">
+                            <i class="fas fa-edit"></i> Replace
+                        </button>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="removeImage()" title="Remove Image">
+                            <i class="fas fa-trash"></i> Remove
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Overlay with destination name (will be added dynamically) -->
+                <div id="destinationOverlay" class="position-absolute bottom-0 start-0 end-0 p-4" 
+                     style="background: linear-gradient(transparent, rgba(0,0,0,0.7)); border-radius: 0 0 10px 10px;">
+                    <h1 class="text-white mb-2">{{ destination.DName }}</h1>
+                    <p class="text-white-50 mb-0">
+                        <i class="fas fa-map-marker-alt"></i> {{ destination.DLocation }}
+                    </p>
+                </div>
+                
+                <!-- Rating Badge -->
+                {% if destination.Avg_Rating %}
+                <div class="position-absolute top-0 end-0 m-3">
+                    <div class="bg-warning text-dark px-3 py-2 rounded-pill">
+                        <i class="fas fa-star"></i> 
+                        <strong>{{ "%.1f"|format(destination.Avg_Rating) }}/5</strong>
+                        <small class="ms-1">Average Rating</small>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Destination Details -->
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Info Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <i class="fas fa-dollar-sign text-info fa-2x mb-2"></i>
+                            <h6>Budget Category</h6>
+                            <span class="badge bg-info">{{ destination.Category or 'Mid-Range' }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <i class="fas fa-calendar-alt text-success fa-2x mb-2"></i>
+                            <h6>Best Season</h6>
+                            <span class="badge bg-success">{{ destination.Best_Season or 'Year-Round' }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <i class="fas fa-running text-warning fa-2x mb-2"></i>
+                            <h6>Activity Level</h6>
+                            <span class="badge bg-warning text-dark">{{ destination.Activity_Level or 'Medium' }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Destination Types -->
+            {% if destination.Types %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="fas fa-tags"></i> Destination Types</h5>
+                </div>
+                <div class="card-body">
+                    {% set types = destination.Types.split(',') %}
+                    {% for type in types %}
+                    <span class="badge bg-secondary me-2 mb-2">
+                        {% if type.strip() == 'Historical' %}
+                            <i class="fas fa-landmark"></i>
+                        {% elif type.strip() == 'Beach-type' %}
+                            <i class="fas fa-umbrella-beach"></i>
+                        {% elif type.strip() == 'Adventure' %}
+                            <i class="fas fa-mountain"></i>
+                        {% elif type.strip() == 'Religious' %}
+                            <i class="fas fa-place-of-worship"></i>
+                        {% elif type.strip() == 'Entertainment' %}
+                            <i class="fas fa-theater-masks"></i>
+                        {% else %}
+                            <i class="fas fa-map-pin"></i>
+                        {% endif %}
+                        {{ type.strip() }}
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Reviews Section -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5><i class="fas fa-comments"></i> Reviews ({{ reviews|length }})</h5>
+                    {% if not user_review %}
+                    <a href="{{ url_for('reviews') }}" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus"></i> Write Review
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if user_review %}
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-user"></i> Your Review</h6>
+                        <div class="rating-stars text-warning mb-2">
+                            {% for i in range(user_review.Rating) %}★{% endfor %}
+                            <small class="text-muted ms-1">{{ user_review.Rating }}/5</small>
+                        </div>
+                        <p class="mb-0">{{ user_review.review }}</p>
+                        <small class="text-muted">
+                            Status: 
+                            <span class="badge bg-{{ 'success' if user_review.Review_Status == 'Approved' else 'warning' }}">
+                                {{ user_review.Review_Status }}
+                            </span>
+                        </small>
+                    </div>
+                    {% endif %}
+                    
+                    {% if reviews %}
+                        {% for review in reviews %}
+                        <div class="mb-3 pb-3 border-bottom">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong>{{ review.User_Name or 'Anonymous' }}</strong>
+                                    <div class="rating-stars text-warning">
+                                        {% for i in range(review.Rating) %}★{% endfor %}
+                                        <small class="text-muted ms-1">{{ review.Rating }}/5</small>
+                                    </div>
+                                </div>
+                                <small class="text-muted">
+                                    {{ review.review_date }}
+                                    {% if review.source %}
+                                        <br>via {{ review.source }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <p class="mt-2 mb-0">{{ review.review }}</p>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center py-4">
+                            <i class="fas fa-comment-slash fa-2x mb-2"></i><br>
+                            No reviews yet. Be the first to review this destination!
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- Quick Stats -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-bar"></i> Quick Stats</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Average Rating:</span>
+                        <strong>{{ "%.1f"|format(destination.Avg_Rating) if destination.Avg_Rating else 'N/A' }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Total Reviews:</span>
+                        <strong>{{ reviews|length }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Category:</span>
+                        <strong>{{ destination.Category or 'Mid-Range' }}</strong>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="card">
+                <div class="card-body text-center">
+                    {% if not user_review %}
+                    <a href="{{ url_for('reviews') }}" class="btn btn-success btn-lg w-100 mb-3">
+                        <i class="fas fa-star"></i> Write a Review
+                    </a>
+                    {% endif %}
+                    
+                    <a href="{{ url_for('destinations') }}" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-arrow-left"></i> Back to Destinations
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Admin Image Upload Modal -->
+{% if session.role == 'admin' %}
+<div class="modal fade" id="adminUploadModal" tabindex="-1" aria-labelledby="adminUploadModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="adminUploadModalLabel">
+                    <i class="fas fa-upload"></i> Upload Destination Image
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="adminImageUploadForm" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="adminDestinationImage" class="form-label">
+                            <strong>Select Image for {{ destination.DName }}</strong>
+                        </label>
+                        <input type="file" class="form-control" id="adminDestinationImage" 
+                               name="destination_image" accept="image/*" required>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle"></i> 
+                            Max size: 5MB. Supported: JPG, PNG, GIF, WebP
+                        </div>
+                    </div>
+                    
+                    <!-- Image Preview -->
+                    <div id="imagePreviewContainer" style="display: none;">
+                        <div class="mb-3">
+                            <label class="form-label">Preview:</label>
+                            <div class="border rounded p-2">
+                                <img id="imagePreview" src="" alt="Preview" 
+                                     style="max-width: 100%; max-height: 200px; object-fit: cover;">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Admin Privileges:</strong> This image will be visible to all users and will replace any existing image.
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-success" id="uploadImageBtn" onclick="uploadImage()">
+                    <i class="fas fa-upload"></i> Upload Image
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentDestId = {{ destination.Dest_Id }};
+let currentDestName = "{{ destination.DName|e }}";
+let currentDestLocation = "{{ destination.DLocation|e }}";
+let hasImage = false;
+
+// Load main destination image
+document.addEventListener('DOMContentLoaded', function() {
+    loadDestinationImage();
+});
+
+function loadDestinationImage() {
+    const imageContainer = document.getElementById('mainDestinationImage');
+    
+    // Check for image
+    fetch(`/check_destination_image/${currentDestId}`)
+        .then(response => response.json())
+        .then(data => {
+            hasImage = data.has_image;
+            
+            if (data.has_image) {
+                // Show image with admin controls if admin
+                imageContainer.innerHTML = `
+                    <img src="/destination_image/${currentDestId}" 
+                         style="width: 100%; height: 100%; object-fit: cover; border-radius: 10px; cursor: pointer;" 
+                         alt="${currentDestName}"
+                         onclick="expandImage('/destination_image/${currentDestId}')">
+                `;
+                
+                // Show admin controls if admin
+                {% if session.role == 'admin' %}
+                document.getElementById('adminImageControls').style.display = 'block';
+                document.getElementById('adminUploadSection').style.display = 'none';
+                {% endif %}
+                
+            } else {
+                // No image - show placeholder with admin upload option
+                imageContainer.innerHTML = `
+                    <div style="display: flex; align-items: center; justify-content: center; 
+                                height: 100%; color: #6c757d; text-align: center;">
+                        <div>
+                            <i class="fas fa-camera fa-4x mb-3"></i><br>
+                            <h4>No Image Available</h4>
+                            <p>Image for this destination hasn't been uploaded yet</p>
+                        </div>
+                    </div>
+                `;
+                
+                // Show admin upload option if admin
+                {% if session.role == 'admin' %}
+                document.getElementById('adminUploadSection').style.display = 'block';
+                document.getElementById('adminImageControls').style.display = 'none';
+                {% endif %}
+            }
+            
+            // Always show the overlay with destination info
+            updateOverlay();
+        })
+        .catch(error => {
+            console.error('Error loading image:', error);
+            imageContainer.innerHTML = `
+                <div style="display: flex; align-items: center; justify-content: center; 
+                            height: 100%; color: #dc3545; text-align: center;">
+                    <div>
+                        <i class="fas fa-exclamation-triangle fa-4x mb-3"></i><br>
+                        <h4>Error Loading Image</h4>
+                        <p>There was an error checking for the destination image</p>
+                    </div>
+                </div>
+            `;
+            updateOverlay();
+        });
+}
+
+function updateOverlay() {
+    const overlay = document.getElementById('destinationOverlay');
+    overlay.innerHTML = `
+        <h1 class="text-white mb-2">${currentDestName}</h1>
+        <p class="text-white-50 mb-0">
+            <i class="fas fa-map-marker-alt"></i> ${currentDestLocation}
+        </p>
+    `;
+}
+
+{% if session.role == 'admin' %}
+// Admin functions
+function showUploadModal() {
+    const modal = new bootstrap.Modal(document.getElementById('adminUploadModal'));
+    modal.show();
+}
+
+function uploadImage() {
+    const form = document.getElementById('adminImageUploadForm');
+    const fileInput = document.getElementById('adminDestinationImage');
+    const uploadBtn = document.getElementById('uploadImageBtn');
+    
+    if (!fileInput.files[0]) {
+        alert('Please select an image file.');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('destination_image', fileInput.files[0]);
+    
+    // Show loading state
+    uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading...';
+    uploadBtn.disabled = true;
+    
+    fetch(`/admin/upload_destination_image/${currentDestId}`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Success - close modal and reload image
+            bootstrap.Modal.getInstance(document.getElementById('adminUploadModal')).hide();
+            
+            // Show success message
+            showNotification('success', data.message);
+            
+            // Reload the image
+            setTimeout(() => {
+                loadDestinationImage();
+            }, 500);
+            
+        } else {
+            showNotification('error', data.error || 'Upload failed');
+        }
+    })
+    .catch(error => {
+        console.error('Upload error:', error);
+        showNotification('error', 'Network error during upload');
+    })
+    .finally(() => {
+        // Reset button state
+        uploadBtn.innerHTML = '<i class="fas fa-upload"></i> Upload Image';
+        uploadBtn.disabled = false;
+    });
+}
+
+function removeImage() {
+    if (!confirm(`Are you sure you want to remove the image for ${currentDestName}?\n\nThis action cannot be undone.`)) {
+        return;
+    }
+    
+    fetch(`/admin/remove_destination_image/${currentDestId}`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('success', data.message);
+            // Reload the image section
+            setTimeout(() => {
+                loadDestinationImage();
+            }, 500);
+        } else {
+            showNotification('error', data.error || 'Remove failed');
+        }
+    })
+    .catch(error => {
+        console.error('Remove error:', error);
+        showNotification('error', 'Network error during removal');
+    });
+}
+
+// Image preview in upload modal
+document.getElementById('adminDestinationImage')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const previewContainer = document.getElementById('imagePreviewContainer');
+    const previewImg = document.getElementById('imagePreview');
+    
+    if (file) {
+        // Validate file size (5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            alert('File size too large! Please select an image smaller than 5MB.');
+            this.value = '';
+            previewContainer.style.display = 'none';
+            return;
+        }
+        
+        // Show preview
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImg.src = e.target.result;
+            previewContainer.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    } else {
+        previewContainer.style.display = 'none';
+    }
+});
+{% endif %}
+
+function expandImage(src) {
+    // Create modal for full-size image view
+    const modal = document.createElement('div');
+    modal.className = 'modal fade';
+    modal.innerHTML = `
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">${currentDestName}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img src="${src}" class="img-fluid" alt="${currentDestName}">
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    
+    const bsModal = new bootstrap.Modal(modal);
+    bsModal.show();
+    
+    // Remove modal from DOM when hidden
+    modal.addEventListener('hidden.bs.modal', () => {
+        modal.remove();
+    });
+}
+
+function showNotification(type, message) {
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const icon = type === 'success' ? 'check-circle' : 'exclamation-triangle';
+    
+    const notification = document.createElement('div');
+    notification.className = `alert ${alertClass} alert-dismissible fade show position-fixed`;
+    notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; max-width: 400px;';
+    notification.innerHTML = `
+        <i class="fas fa-${icon}"></i> ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(notification);
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 5000);
+}
+</script>
+{% endblock %}

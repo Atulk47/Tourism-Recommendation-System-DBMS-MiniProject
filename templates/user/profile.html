@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - Tourism System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="text-primary fw-bold">
+            <i class="fas fa-user-edit"></i> My Travel Profile
+        </h1>
+        <p class="lead text-muted">Customize your preferences to get better recommendations</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-user"></i> Profile Information
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('update_profile') }}" class="needs-validation" novalidate>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="age" class="form-label fw-semibold">
+                                    <i class="fas fa-birthday-cake text-primary"></i> Age *
+                                </label>
+                                <input type="number" class="form-control" id="age" name="age" 
+                                       value="{{ user.Age }}" min="13" max="120" required>
+                                <div class="form-text">Must be between 13 and 120 years</div>
+                                <div class="invalid-feedback">
+                                    Please provide a valid age between 13 and 120.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="location" class="form-label fw-semibold">
+                                    <i class="fas fa-map-marker-alt text-primary"></i> Location
+                                </label>
+                                <input type="text" class="form-control" id="location" name="location" 
+                                       value="{{ user.Location or '' }}" 
+                                       placeholder="e.g., New York, USA">
+                                <div class="form-text">Your city and country</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="preference" class="form-label fw-semibold">
+                                    <i class="fas fa-heart text-primary"></i> Travel Preference *
+                                </label>
+                                <select class="form-select" id="preference" name="preference" required>
+                                    <option value="">Choose your preference...</option>
+                                    <option value="Historical" {% if user.Preference == 'Historical' %}selected{% endif %}>
+                                        🏛️ Historical Sites
+                                    </option>
+                                    <option value="Beach-type" {% if user.Preference == 'Beach-type' %}selected{% endif %}>
+                                        🏖️ Beach & Coastal
+                                    </option>
+                                    <option value="Adventure" {% if user.Preference == 'Adventure' %}selected{% endif %}>
+                                        🏔️ Adventure & Outdoor
+                                    </option>
+                                    <option value="Religious" {% if user.Preference == 'Religious' %}selected{% endif %}>
+                                        🛐 Religious & Spiritual
+                                    </option>
+                                    <option value="Entertainment" {% if user.Preference == 'Entertainment' %}selected{% endif %}>
+                                        🎭 Entertainment & Culture
+                                    </option>
+                                </select>
+                                <div class="form-text">What type of destinations do you enjoy most?</div>
+                                <div class="invalid-feedback">
+                                    Please select your travel preference.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="travel_style" class="form-label fw-semibold">
+                                    <i class="fas fa-users text-primary"></i> Travel Style *
+                                </label>
+                                <select class="form-select" id="travel_style" name="travel_style" required>
+                                    <option value="Solo" {% if user.Travel_style == 'Solo' %}selected{% endif %}>Solo Traveler</option>
+                                    <option value="Couple" {% if user.Travel_style == 'Couple' %}selected{% endif %}>Couple</option>
+                                    <option value="Family" {% if user.Travel_style == 'Family' %}selected{% endif %}>Family</option>
+                                    <option value="Group" {% if user.Travel_style == 'Group' %}selected{% endif %}>Group</option>
+                                </select>
+                                <div class="invalid-feedback">
+                                    Please select your travel style.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="budget_type" class="form-label fw-semibold">
+                            <i class="fas fa-dollar-sign text-primary"></i> Budget Type *
+                        </label>
+                        <select class="form-select" id="budget_type" name="budget_type" required>
+                            <option value="Budget" {% if user.Budget_Type == 'Budget' %}selected{% endif %}>Budget</option>
+                            <option value="Mid-Range" {% if user.Budget_Type == 'Mid-Range' %}selected{% endif %}>Mid-Range</option>
+                            <option value="Luxury" {% if user.Budget_Type == 'Luxury' %}selected{% endif %}>Luxury</option>
+                            <option value="Premium" {% if user.Budget_Type == 'Premium' %}selected{% endif %}>Premium</option>
+                        </select>
+                        <div class="invalid-feedback">
+                            Please select your budget type.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="bio" class="form-label fw-semibold">
+                            <i class="fas fa-info-circle text-primary"></i> Bio (Optional)
+                        </label>
+                        <textarea class="form-control" id="bio" name="bio" rows="3" 
+                                  placeholder="Tell us about your travel interests...">{{ user.bio or '' }}</textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Update Profile
+                    </button>
+                    <a href="{{ url_for('user_dashboard') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Profile Tips</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-lightbulb"></i> Get Better Recommendations!</h6>
+                    <ul class="mb-0">
+                        <li>Complete your location for regional suggestions</li>
+                        <li>Set your travel preference accurately</li>
+                        <li>Choose the right budget type</li>
+                        <li>Add a bio to help us understand your interests</li>
+                    </ul>
+                </div>
+                
+                <div class="mt-3">
+                    <h6>Profile Completeness</h6>
+                    {% set completeness = 0 %}
+                    {% if user.Age %}{% set completeness = completeness + 20 %}{% endif %}
+                    {% if user.Location %}{% set completeness = completeness + 20 %}{% endif %}
+                    {% if user.Preference %}{% set completeness = completeness + 20 %}{% endif %}
+                    {% if user.Travel_style %}{% set completeness = completeness + 20 %}{% endif %}
+                    {% if user.bio %}{% set completeness = completeness + 20 %}{% endif %}
+                    
+                    <div class="progress">
+                        <div class="progress-bar" role="progressbar" 
+                             data-completeness="{{ completeness }}"
+                             aria-valuenow="{{ completeness }}" 
+                             aria-valuemin="0" 
+                             aria-valuemax="100">
+                            {{ completeness }}%
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Set progress bar width using JavaScript
+document.addEventListener('DOMContentLoaded', function() {
+    const progressBar = document.querySelector('[data-completeness]');
+    if (progressBar) {
+        const completeness = progressBar.getAttribute('data-completeness');
+        progressBar.style.width = completeness + '%';
+    }
+});
+
+// Form validation
+(function() {
+    'use strict';
+    window.addEventListener('load', function() {
+        var forms = document.getElementsByClassName('needs-validation');
+        var validation = Array.prototype.filter.call(forms, function(form) {
+            form.addEventListener('submit', function(event) {
+                if (form.checkValidity() === false) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    }, false);
+})();
+</script>
+{% endblock %}

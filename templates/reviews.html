@@ -1,0 +1,629 @@
+{% extends "base.html" %}
+
+{% block title %}Reviews - Tourism System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="text-primary">
+            <i class="fas fa-star"></i> Reviews & Ratings
+        </h1>
+        <p class="lead">Share your travel experiences and read others' reviews</p>
+        
+        {% if session.role == 'admin' %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i>
+            <strong>Admin View:</strong> Red buttons = pending approval, Green buttons = approved items
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ADD REVIEW SECTION (FOR USERS) -->
+{% if session.role == 'user' %}
+<div class="card mb-4 shadow">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="fas fa-plus-circle"></i> Write a Review</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('add_review') }}" id="reviewForm" enctype="multipart/form-data">
+            <!-- Destination Type Selection -->
+            <div class="mb-3">
+                <label class="form-label fw-semibold">
+                    <i class="fas fa-map-marker-alt"></i> Choose Destination Type *
+                </label>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="destination_type" 
+                                   id="existing_dest" value="existing" checked>
+                            <label class="form-check-label" for="existing_dest">
+                                <strong>Review Existing Destination</strong><br>
+                                <small class="text-muted">Choose from our database of destinations</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="destination_type" 
+                                   id="new_dest" value="new">
+                            <label class="form-check-label" for="new_dest">
+                                <strong>Add New Destination</strong><br>
+                                <small class="text-muted">Review any place you've visited</small>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Existing Destination Selection -->
+            <div id="existing_destination_section" class="mb-3">
+                <label for="dest_id" class="form-label fw-semibold">
+                    <i class="fas fa-list"></i> Select Destination
+                </label>
+                <select class="form-select" id="dest_id" name="dest_id">
+                    <option value="">Choose from existing destinations...</option>
+                    {% for dest in destinations %}
+                    <option value="{{ dest.Dest_Id }}">{{ dest.DName }} - {{ dest.DLocation }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- New Destination Input -->
+            <div id="new_destination_section" class="mb-3" style="display: none;">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label for="new_destination_name" class="form-label fw-semibold">
+                            <i class="fas fa-map-pin"></i> Destination Name *
+                        </label>
+                        <input type="text" class="form-control" id="new_destination_name" 
+                               name="new_destination_name" placeholder="e.g., Eiffel Tower, Central Park">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="new_destination_location" class="form-label fw-semibold">
+                            <i class="fas fa-globe"></i> Location *
+                        </label>
+                        <input type="text" class="form-control" id="new_destination_location" 
+                               name="new_destination_location" placeholder="e.g., Paris, France">
+                    </div>
+                </div>
+
+
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-tags"></i> Destination Types * 
+                            <small class="text-muted">(Select all that apply)</small>
+                        </label>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="destination_types" 
+                                        value="Historical" id="type_historical">
+                                    <label class="form-check-label" for="type_historical">
+                                        <i class="fas fa-landmark"></i> Historical
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="destination_types" 
+                                        value="Beach-type" id="type_beach">
+                                    <label class="form-check-label" for="type_beach">
+                                        <i class="fas fa-umbrella-beach"></i> Beach-type
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="destination_types" 
+                                        value="Adventure" id="type_adventure">
+                                    <label class="form-check-label" for="type_adventure">
+                                        <i class="fas fa-mountain"></i> Adventure
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="destination_types" 
+                                        value="Religious" id="type_religious">
+                                    <label class="form-check-label" for="type_religious">
+                                        <i class="fas fa-place-of-worship"></i> Religious
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="destination_types" 
+                                        value="Entertainment" id="type_entertainment">
+                                    <label class="form-check-label" for="type_entertainment">
+                                        <i class="fas fa-theater-masks"></i> Entertainment
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle"></i> 
+                            Select at least one type that best describes this destination. Multiple types can be selected.
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image Upload for New Destinations -->
+                <div class="mt-3">
+                    <label for="destination_image" class="form-label fw-semibold">
+                        <i class="fas fa-camera"></i> Destination Photo (Optional)
+                    </label>
+                    <input type="file" class="form-control" id="destination_image" 
+                           name="destination_image" accept="image/*">
+                    <div class="form-text">
+                        📸 Upload a photo of this destination. Max size: 5MB. 
+                        Supported formats: JPG, PNG, GIF, WebP
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="rating" class="form-label fw-semibold">
+                            <i class="fas fa-star"></i> Rating *
+                        </label>
+                        <select class="form-select" id="rating" name="rating" required>
+                            <option value="">Select rating...</option>
+                            <option value="5">★★★★★ Excellent (5)</option>
+                            <option value="4">★★★★☆ Good (4)</option>
+                            <option value="3">★★★☆☆ Average (3)</option>
+                            <option value="2">★★☆☆☆ Poor (2)</option>
+                            <option value="1">★☆☆☆☆ Terrible (1)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="source" class="form-label fw-semibold">
+                            <i class="fas fa-info-circle"></i> Source
+                        </label>
+                        <select class="form-select" id="source" name="source">
+                            <option value="In-Person">👤 Personal Visit</option>
+                            <option value="Google-Review">🔍 Google Reviews</option>
+                            <option value="Trip-Advisor">✈️ TripAdvisor</option>
+                            <option value="Instagram">📸 Instagram</option>
+                            <option value="Youtube">📺 YouTube</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="review" class="form-label fw-semibold">
+                    <i class="fas fa-comment"></i> Your Review *
+                </label>
+                <textarea class="form-control" id="review" name="review" rows="4" required
+                          placeholder="Share your experience... What did you like? What could be improved? Be detailed to help other travelers!"></textarea>
+                <div class="form-text">Minimum 10 characters. Be honest and helpful!</div>
+            </div>
+            
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i>
+                <strong>Review Guidelines:</strong>
+                <ul class="mb-0 mt-2">
+                    <li>✅ Be respectful and constructive in your feedback</li>
+                    <li>📝 Share specific experiences and helpful details</li>
+                    <li>🏛️ New destinations will be reviewed by admin before being added</li>
+                    <li>⏳ All reviews are moderated before publication</li>
+                </ul>
+            </div>
+            
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <button type="reset" class="btn btn-outline-secondary">
+                    <i class="fas fa-undo"></i> Clear Form
+                </button>
+                <button type="submit" class="btn btn-success btn-lg">
+                    <i class="fas fa-paper-plane"></i> Submit Review
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Reviews Display Section -->
+<div class="card shadow">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5><i class="fas fa-comments"></i> 
+            {% if session.role == 'admin' %}
+                All Reviews ({{ reviews|length if reviews else 0 }})
+            {% else %}
+                Recent Reviews ({{ reviews|length if reviews else 0 }})
+            {% endif %}
+        </h5>
+        
+        {% if session.role == 'admin' and reviews %}
+        <div class="d-flex gap-2">
+            <span class="badge bg-danger">
+                Pending: {{ reviews|selectattr("Review_Status", "equalto", "Pending")|list|length }}
+            </span>
+            <span class="badge bg-success">
+                Approved: {{ reviews|selectattr("Review_Status", "equalto", "Approved")|list|length }}
+            </span>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if reviews and reviews|length > 0 %}
+            {% for review in reviews %}
+            <div class="review-card mb-4 p-3 rounded border 
+                        {% if session.role == 'admin' %}
+                            {% if review.Review_Status == 'Pending' %}border-danger
+                            {% elif review.Review_Status == 'Approved' %}border-success
+                            {% elif review.Review_Status == 'Rejected' %}border-secondary
+                            {% endif %}
+                        {% endif %}">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <!-- Updated destination section with proper image handling -->
+                        <div class="d-flex align-items-center mb-2">
+                            <!-- Destination Image Placeholder -->
+                            <div class="me-3">
+                                <div class="destination-image-container" 
+                                     data-dest-id="{{ review.Dest_Id }}"
+                                     data-dest-name="{{ review.DName|e }}"
+                                     style="width: 60px; height: 60px; background: linear-gradient(135deg, #6c757d, #495057); 
+                                            border-radius: 8px; display: flex; align-items: center; justify-content: center; 
+                                            color: white; font-size: 12px; text-align: center; cursor: pointer; 
+                                            border: 2px solid #dee2e6;"
+                                     title="Loading image...">
+                                    <i class="fas fa-image"></i>
+                                </div>
+                            </div>
+                            
+                            <div class="flex-grow-1">
+                                <h6 class="mb-0">
+                                    {{ review.DName if review.DName else 'Unknown Destination' }}
+                                    
+                                    {% if session.role == 'admin' %}
+                                        {% if review.user_submitted and not review.dest_approved %}
+                                            <span class="badge bg-warning text-dark">User Destination</span>
+                                        {% endif %}
+                                        
+                                        {% if review.Review_Status == 'Pending' %}
+                                            <span class="badge bg-danger">Pending Review</span>
+                                        {% elif review.Review_Status == 'Approved' %}
+                                            <span class="badge bg-success">Approved</span>
+                                        {% elif review.Review_Status == 'Rejected' %}
+                                            <span class="badge bg-secondary">Rejected</span>
+                                        {% endif %}
+                                    {% endif %}
+                                </h6>
+                                
+                                <div class="rating-stars text-warning">
+                                    {% if review.Rating %}
+                                        {% for i in range(review.Rating) %}★{% endfor %}
+                                        <small class="text-muted ms-1">{{ review.Rating }}/5</small>
+                                    {% else %}
+                                        <small class="text-muted">No rating</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <p class="text-muted mb-2">
+                            <i class="fas fa-map-marker-alt"></i> {{ review.DLocation if review.DLocation else 'Unknown Location' }} | 
+                            <i class="fas fa-user-circle text-primary"></i>
+                            <strong>{{ review.User_Name if review.User_Name else 'Anonymous' }}</strong>
+                            {% if review.source %}
+                                | via {{ review.source }}
+                            {% endif %}
+                        </p>
+                        
+                        <p class="mb-2">{{ review.review if review.review else 'No review text' }}</p>
+                        
+                        <small class="text-muted">
+                            <i class="fas fa-calendar"></i> 
+                            {% if review.review_date %}
+                                {{ review.review_date }}
+                                {% if review.review_time %}
+                                    at {{ review.review_time }}
+                                {% endif %}
+                            {% else %}
+                                Unknown date
+                            {% endif %}
+                        </small>
+                    </div>
+                    
+                    <!-- Admin Action Buttons -->
+                    {% if session.role == 'admin' %}
+                    <div class="ms-3">
+                        {% if review.Review_Status == 'Pending' %}
+                            <!-- RED buttons for pending items that need action -->
+                            <div class="btn-group-vertical" role="group">
+                                <a href="{{ url_for('quick_approve_review', review_id=review.review_id) }}" 
+                                   class="btn btn-danger btn-sm mb-1"
+                                   onclick="return confirm('✅ APPROVE this review{% if review.user_submitted and not review.dest_approved %} and destination{% endif %}?')"
+                                   title="⚠️ PENDING - Click to approve">
+                                    <i class="fas fa-clock"></i> APPROVE
+                                </a>
+                                <a href="{{ url_for('quick_reject_review', review_id=review.review_id) }}" 
+                                   class="btn btn-outline-danger btn-sm mb-1"
+                                   onclick="return confirm('🗑️ REJECT and DELETE this review permanently?')"
+                                   title="⚠️ PENDING - Click to reject and delete">
+                                    <i class="fas fa-trash"></i> REJECT
+                                </a>
+                            </div>
+                        {% elif review.Review_Status == 'Approved' %}
+                            <!-- GREEN buttons for approved items -->
+                            <div class="btn-group-vertical" role="group">
+                                <button class="btn btn-success btn-sm mb-1" disabled title="✅ Already approved">
+                                    <i class="fas fa-check"></i> APPROVED
+                                </button>
+                                <a href="{{ url_for('quick_reject_review', review_id=review.review_id) }}" 
+                                   class="btn btn-outline-warning btn-sm"
+                                   onclick="return confirm('🗑️ DELETE this approved review?')"
+                                   title="Remove this approved review">
+                                    <i class="fas fa-trash"></i> REMOVE
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-comments text-muted" style="font-size: 3rem;"></i>
+                <h5 class="text-muted mt-3">No reviews found</h5>
+                <p class="text-muted">
+                    {% if session.role == 'user' %}
+                        Be the first to share your travel experience! Use the form above to write a review.
+                    {% else %}
+                        No reviews have been submitted yet.
+                    {% endif %}
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Image Modal -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="imageModalLabel">Destination Image</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="fullImage" src="" class="img-fluid rounded" alt="Destination Image">
+                <div class="mt-3">
+                    <p id="imageDestinationName" class="fw-bold"></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a id="downloadImageLink" href="" download="" class="btn btn-primary">
+                    <i class="fas fa-download"></i> Download Image
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Toggle between existing and new destination sections
+document.querySelectorAll('input[name="destination_type"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        const existingSection = document.getElementById('existing_destination_section');
+        const newSection = document.getElementById('new_destination_section');
+        
+        if (this.value === 'existing') {
+            existingSection.style.display = 'block';
+            newSection.style.display = 'none';
+            document.getElementById('dest_id').required = true;
+            document.getElementById('new_destination_name').required = false;
+            document.getElementById('new_destination_location').required = false;
+        } else {
+            existingSection.style.display = 'none';
+            newSection.style.display = 'block';
+            document.getElementById('dest_id').required = false;
+            document.getElementById('new_destination_name').required = true;
+            document.getElementById('new_destination_location').required = true;
+        }
+    });
+});
+
+// Form validation
+document.getElementById('reviewForm')?.addEventListener('submit', function(e) {
+    const destinationType = document.querySelector('input[name="destination_type"]:checked').value;
+    const rating = document.getElementById('rating').value;
+    const reviewText = document.getElementById('review').value.trim();
+    
+    if (!rating) {
+        e.preventDefault();
+        alert('⭐ Please select a rating.');
+        return;
+    }
+    
+    if (reviewText.length < 10) {
+        e.preventDefault();
+        alert('📝 Please write a more detailed review (at least 10 characters).');
+        return;
+    }
+    
+    if (destinationType === 'existing') {
+        const destId = document.getElementById('dest_id').value;
+        if (!destId) {
+            e.preventDefault();
+            alert('🏛️ Please select a destination from the list.');
+            return;
+        }
+    } else {
+        const destName = document.getElementById('new_destination_name').value.trim();
+        const destLocation = document.getElementById('new_destination_location').value.trim();
+        
+        if (!destName || !destLocation) {
+            e.preventDefault();
+            alert('📍 Please provide both destination name and location.');
+            return;
+        }
+
+        // Validate that at least one destination type is selected
+        const selectedTypes = document.querySelectorAll('input[name="destination_types"]:checked');
+        if (selectedTypes.length === 0) {
+            e.preventDefault();
+            alert('🏷️ Please select at least one destination type.');
+            return;
+        }
+    }
+    
+    // Show loading state
+    const submitBtn = this.querySelector('button[type="submit"]');
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+    submitBtn.disabled = true;
+});
+
+// Add loading states to admin buttons
+document.querySelectorAll('a[href*="quick_approve"], a[href*="quick_reject"]').forEach(link => {
+    link.addEventListener('click', function(e) {
+        if (this.onclick && this.onclick.call(this)) {
+            const originalText = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            this.style.pointerEvents = 'none';
+        } else {
+            e.preventDefault();
+        }
+    });
+});
+
+// Auto-expand textarea
+document.getElementById('review')?.addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = (this.scrollHeight) + 'px';
+});
+
+// Image handling functions
+function showImageModal(destId, destName) {
+    const modal = new bootstrap.Modal(document.getElementById('imageModal'));
+    const fullImage = document.getElementById('fullImage');
+    const destinationName = document.getElementById('imageDestinationName');
+    const downloadLink = document.getElementById('downloadImageLink');
+    
+    // Set image source and details
+    const imageUrl = `/destination_image/${destId}`;
+    fullImage.src = imageUrl;
+    destinationName.textContent = destName;
+    downloadLink.href = imageUrl;
+    downloadLink.download = `${destName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.jpg`;
+    
+    // Show modal
+    modal.show();
+    
+    // Handle image load error
+    fullImage.onerror = function() {
+        this.src = 'https://via.placeholder.com/400x300/6c757d/ffffff?text=Image+Not+Available';
+        downloadLink.style.display = 'none';
+    };
+    
+    fullImage.onload = function() {
+        downloadLink.style.display = 'inline-block';
+    };
+}
+
+// Load images for all review cards on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-load images for all visible reviews
+    document.querySelectorAll('.destination-image-container').forEach(container => {
+        const destId = container.getAttribute('data-dest-id');
+        const destName = container.getAttribute('data-dest-name');
+        
+        if (destId) {
+            // Check for image
+            fetch(`/check_destination_image/${destId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.has_image) {
+                        container.innerHTML = `
+                            <img src="/destination_thumbnail/${destId}" 
+                                 style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;" 
+                                 alt="${destName}"
+                                 onclick="showImageModal(${destId}, '${destName}')"
+                                 title="Click to view full image">
+                        `;
+                        container.style.cursor = 'pointer';
+                    } else {
+                        container.innerHTML = `
+                            <div style="font-size: 10px; text-align: center; color: #6c757d;">
+                                <i class="fas fa-camera mb-1"></i><br>
+                                No Photo
+                            </div>
+                        `;
+                        container.style.cursor = 'default';
+                    }
+                })
+                .catch(error => {
+                    // Keep default placeholder on error
+                    console.log('Error loading image for destination', destId, ':', error);
+                    container.innerHTML = `
+                        <div style="font-size: 10px; text-align: center; color: #dc3545;">
+                            <i class="fas fa-exclamation-triangle mb-1"></i><br>
+                            Error
+                        </div>
+                    `;
+                });
+        }
+    });
+});
+
+// Image upload preview
+document.getElementById('destination_image')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        // Validate file size (5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            alert('File size too large! Please select an image smaller than 5MB.');
+            this.value = '';
+            return;
+        }
+        
+        // Show preview
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            // Create or update preview
+            let preview = document.getElementById('imagePreview');
+            if (!preview) {
+                preview = document.createElement('div');
+                preview.id = 'imagePreview';
+                preview.className = 'mt-2';
+                document.getElementById('destination_image').parentNode.appendChild(preview);
+            }
+            
+            preview.innerHTML = `
+                <div class="alert alert-success">
+                    <div class="d-flex align-items-center">
+                        <img src="${e.target.result}" 
+                             style="width: 80px; height: 60px; object-fit: cover;" 
+                             class="rounded me-3">
+                        <div>
+                            <strong>📸 Image Ready!</strong><br>
+                            <small>${file.name} (${(file.size / 1024).toFixed(1)} KB)</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Remove preview when form is reset
+document.querySelector('button[type="reset"]')?.addEventListener('click', function() {
+    const preview = document.getElementById('imagePreview');
+    if (preview) {
+        preview.remove();
+    }
+});
+</script>
+{% endblock %}

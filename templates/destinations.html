@@ -1,0 +1,543 @@
+{% extends "base.html" %}
+
+{% block title %}Destinations - Tourism System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="text-primary">
+            <i class="fas fa-map-marker-alt"></i> Destinations
+        </h1>
+        <p class="lead">Explore amazing travel destinations</p>
+        {% if session.role == 'admin' %}
+        <div class="alert alert-info">
+            <i class="fas fa-shield-alt"></i>
+            <strong>Admin View:</strong> You can upload images for destinations that don't have them yet.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    {% for destination in destinations %}
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 shadow-sm destination-card" data-destination-id="{{ destination.Dest_Id }}">
+            <!-- Destination Image -->
+            <div class="position-relative">
+                <div class="destination-image-container" 
+                     style="height: 200px; background: linear-gradient(135deg, #6c757d, #495057); 
+                            display: flex; align-items: center; justify-content: center; 
+                            color: white; font-size: 14px; text-align: center;"
+                     data-dest-id="{{ destination.Dest_Id }}"
+                     data-dest-name="{{ destination.DName|e }}">
+                    <i class="fas fa-image fa-2x"></i><br>
+                    <small>Loading...</small>
+                </div>
+                
+                <!-- Admin Quick Upload (Only visible when no image) -->
+                {% if session.role == 'admin' %}
+                <div class="admin-upload-overlay position-absolute top-50 start-50 translate-middle" 
+                     data-dest-id="{{ destination.Dest_Id }}" style="display: none;">
+                    <button class="btn btn-warning btn-sm mb-2" 
+                            onclick="quickUploadImage({{ destination.Dest_Id }}, '{{ destination.DName|e }}')" 
+                            title="Upload Image">
+                        <i class="fas fa-plus"></i> Add Image
+                    </button>
+                    <br>
+                    <small class="text-white">Admin Only</small>
+                </div>
+                
+                <!-- Admin Image Controls (Only visible when image exists) -->
+                <div class="admin-image-controls position-absolute top-0 start-0 m-2" 
+                     data-dest-id="{{ destination.Dest_Id }}" style="display: none;">
+                    <div class="btn-group-vertical">
+                        <button class="btn btn-sm btn-success mb-1" 
+                                onclick="quickUploadImage({{ destination.Dest_Id }}, '{{ destination.DName|e }}')" 
+                                title="Replace Image">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" 
+                                onclick="quickRemoveImage({{ destination.Dest_Id }}, '{{ destination.DName|e }}')" 
+                                title="Remove Image">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Rating overlay -->
+                {% if destination.Avg_Rating %}
+                <div class="position-absolute top-0 end-0 m-2">
+                    <span class="badge bg-warning text-dark">
+                        <i class="fas fa-star"></i> {{ "%.1f"|format(destination.Avg_Rating) }}
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="card-body">
+                <h5 class="card-title">{{ destination.DName }}</h5>
+                <p class="text-muted mb-2">
+                    <i class="fas fa-map-marker-alt"></i> {{ destination.DLocation }}
+                </p>
+                
+                <!-- Badges -->
+                <div class="mb-3">
+                    {% if destination.Category %}
+                    <span class="badge bg-info">{{ destination.Category }}</span>
+                    {% endif %}
+                    {% if destination.Best_Season %}
+                    <span class="badge bg-success">{{ destination.Best_Season }}</span>
+                    {% endif %}
+                </div>
+                
+                <!-- Rating Stars -->
+                {% if destination.Avg_Rating %}
+                <div class="rating-stars text-warning mb-2">
+                    {% for i in range(destination.Avg_Rating|int) %}★{% endfor %}
+                    <small class="text-muted ms-1">{{ "%.1f"|format(destination.Avg_Rating) }}/5</small>
+                </div>
+                {% endif %}
+                
+                <!-- Details -->
+                <p class="text-muted mb-2">
+                    <strong>Activity Level:</strong> {{ destination.Activity_Level or 'Medium' }}
+                </p>
+                
+                {% if destination.Types %}
+                <p class="text-muted mb-3">
+                    <strong>Types:</strong> {{ destination.Types }}
+                </p>
+                {% endif %}
+            </div>
+            
+            <div class="card-footer bg-transparent">
+                <a href="{{ url_for('destination_details', dest_id=destination.Dest_Id) }}" 
+                   class="btn btn-primary w-100">
+                    <i class="fas fa-info-circle"></i> View Details
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not destinations %}
+<div class="text-center py-5">
+    <i class="fas fa-map-marked-alt text-muted" style="font-size: 4rem;"></i>
+    <h4 class="text-muted mt-3">No destinations found</h4>
+    <p class="text-muted">Check back later for amazing travel destinations!</p>
+</div>
+{% endif %}
+
+<!-- Quick Upload Modal (Admin Only) -->
+{% if session.role == 'admin' %}
+<div class="modal fade" id="quickUploadModal" tabindex="-1" aria-labelledby="quickUploadModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="quickUploadModalLabel">
+                    <i class="fas fa-upload"></i> Quick Upload Image
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="quickImageUploadForm" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="quickDestinationImage" class="form-label">
+                            <strong>Select Image for <span id="modalDestinationName"></span></strong>
+                        </label>
+                        <input type="file" class="form-control" id="quickDestinationImage" 
+                               name="destination_image" accept="image/*" required>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle"></i> 
+                            Max size: 5MB. Supported: JPG, PNG, GIF, WebP
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Preview -->
+                    <div id="quickImagePreviewContainer" style="display: none;">
+                        <div class="mb-3">
+                            <label class="form-label">Preview:</label>
+                            <div class="border rounded p-2">
+                                <img id="quickImagePreview" src="" alt="Preview" 
+                                     style="max-width: 100%; max-height: 150px; object-fit: cover;">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-success">
+                        <i class="fas fa-zap"></i>
+                        <strong>Quick Upload:</strong> Image will be uploaded immediately and visible to all users.
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-success" id="quickUploadBtn" onclick="performQuickUpload()">
+                    <i class="fas fa-upload"></i> Upload Now
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Global variables for quick upload
+let currentQuickDestId = null;
+let currentQuickDestName = '';
+
+// Load destination images dynamically
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Loading destination images...');
+    
+    document.querySelectorAll('.destination-image-container').forEach(container => {
+        const destId = container.getAttribute('data-dest-id');
+        const destName = container.getAttribute('data-dest-name');
+        
+        if (destId) {
+            // Check for image
+            fetch(`/check_destination_image/${destId}`)
+                .then(response => {
+                    console.log(`Image check response for ${destId}:`, response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log(`Image data for ${destId}:`, data);
+                    
+                    if (data.has_image) {
+                        // Show image
+                        container.innerHTML = `
+                            <img src="/destination_image/${destId}" 
+                                 style="width: 100%; height: 200px; object-fit: cover;" 
+                                 alt="${destName}"
+                                 class="card-img-top"
+                                 onload="this.style.opacity=1"
+                                 style="opacity: 0; transition: opacity 0.3s;">
+                        `;
+                        
+                        // Show admin controls for existing images
+                        {% if session.role == 'admin' %}
+                        const controls = container.parentElement.querySelector('.admin-image-controls');
+                        if (controls) controls.style.display = 'block';
+                        
+                        const overlay = container.parentElement.querySelector('.admin-upload-overlay');
+                        if (overlay) overlay.style.display = 'none';
+                        {% endif %}
+                        
+                    } else {
+                        // No image available
+                        container.innerHTML = `
+                            <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #6c757d;">
+                                <div class="text-center">
+                                    <i class="fas fa-camera fa-2x mb-2"></i><br>
+                                    <small>No Image Available</small>
+                                </div>
+                            </div>
+                        `;
+                        
+                        // Show admin upload option
+                        {% if session.role == 'admin' %}
+                        const overlay = container.parentElement.querySelector('.admin-upload-overlay');
+                        if (overlay) overlay.style.display = 'block';
+                        
+                        const controls = container.parentElement.querySelector('.admin-image-controls');
+                        if (controls) controls.style.display = 'none';
+                        {% endif %}
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading image for destination', destId, ':', error);
+                    container.innerHTML = `
+                        <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #dc3545;">
+                            <div class="text-center">
+                                <i class="fas fa-exclamation-triangle fa-2x mb-2"></i><br>
+                                <small>Error Loading Image</small>
+                            </div>
+                        </div>
+                    `;
+                });
+        }
+    });
+});
+
+{% if session.role == 'admin' %}
+// Admin quick upload functions
+function quickUploadImage(destId, destName) {
+    console.log(`Quick upload for destination ${destId}: ${destName}`);
+    
+    currentQuickDestId = destId;
+    currentQuickDestName = destName;
+    
+    // Update modal title
+    document.getElementById('modalDestinationName').textContent = destName;
+    
+    // Reset form
+    document.getElementById('quickImageUploadForm').reset();
+    document.getElementById('quickImagePreviewContainer').style.display = 'none';
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('quickUploadModal'));
+    modal.show();
+}
+
+function performQuickUpload() {
+    console.log('=== QUICK UPLOAD DEBUG ===');
+    console.log('Destination ID:', currentQuickDestId);
+    console.log('Destination Name:', currentQuickDestName);
+    
+    const fileInput = document.getElementById('quickDestinationImage');
+    const uploadBtn = document.getElementById('quickUploadBtn');
+    
+    if (!fileInput.files[0]) {
+        alert('Please select an image file.');
+        return;
+    }
+    
+    const file = fileInput.files[0];
+    console.log('File details:', {
+        name: file.name,
+        size: file.size,
+        type: file.type
+    });
+    
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+        alert('File size too large! Please select an image smaller than 5MB.');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('destination_image', file);
+    
+    console.log('FormData created, starting upload...');
+    
+    // Show loading state
+    uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading...';
+    uploadBtn.disabled = true;
+    
+    const uploadUrl = `/admin/upload_destination_image/${currentQuickDestId}`;
+    console.log('Upload URL:', uploadUrl);
+    
+    fetch(uploadUrl, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            // Don't set Content-Type header, let browser set it with boundary
+        }
+    })
+    .then(response => {
+        console.log('Upload response status:', response.status);
+        console.log('Upload response headers:', response.headers);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        return response.json();
+    })
+    .then(data => {
+        console.log('Upload response data:', data);
+        
+        if (data.success) {
+            // Success - close modal
+            bootstrap.Modal.getInstance(document.getElementById('quickUploadModal')).hide();
+            
+            // Show success message
+            showQuickNotification('success', `Image uploaded for ${currentQuickDestName}!`);
+            
+            // Reload the specific destination image
+            setTimeout(() => {
+                reloadDestinationImage(currentQuickDestId);
+            }, 500);
+            
+        } else {
+            showQuickNotification('error', data.error || 'Upload failed');
+        }
+    })
+    .catch(error => {
+        console.error('Upload error details:', error);
+        
+        // More specific error messages
+        if (error.message.includes('Failed to fetch')) {
+            showQuickNotification('error', 'Network connection failed. Check your internet connection.');
+        } else if (error.message.includes('500')) {
+            showQuickNotification('error', 'Server error during upload. Check server logs.');
+        } else if (error.message.includes('404')) {
+            showQuickNotification('error', 'Upload endpoint not found. Check server configuration.');
+        } else {
+            showQuickNotification('error', `Upload error: ${error.message}`);
+        }
+    })
+    .finally(() => {
+        // Reset button state
+        uploadBtn.innerHTML = '<i class="fas fa-upload"></i> Upload Now';
+        uploadBtn.disabled = false;
+    });
+}
+
+function quickRemoveImage(destId, destName) {
+    if (!confirm(`Remove image for ${destName}?\n\nThis cannot be undone.`)) {
+        return;
+    }
+    
+    console.log(`Removing image for destination ${destId}: ${destName}`);
+    
+    fetch(`/admin/remove_destination_image/${destId}`, {
+        method: 'POST'
+    })
+    .then(response => {
+        console.log('Remove response status:', response.status);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        return response.json();
+    })
+    .then(data => {
+        console.log('Remove response data:', data);
+        
+        if (data.success) {
+            showQuickNotification('success', `Image removed from ${destName}`);
+            // Reload the specific destination image
+            reloadDestinationImage(destId);
+        } else {
+            showQuickNotification('error', data.error || 'Remove failed');
+        }
+    })
+    .catch(error => {
+        console.error('Remove error:', error);
+        showQuickNotification('error', `Remove error: ${error.message}`);
+    });
+}
+
+function reloadDestinationImage(destId) {
+    console.log(`Reloading image for destination ${destId}`);
+    
+    const container = document.querySelector(`[data-dest-id="${destId}"]`);
+    if (container) {
+        // Reset to loading state
+        container.innerHTML = `
+            <i class="fas fa-spinner fa-spin fa-2x"></i><br>
+            <small>Reloading...</small>
+        `;
+        
+        // Reload after short delay
+        setTimeout(() => {
+            const destName = container.getAttribute('data-dest-name');
+            
+            fetch(`/check_destination_image/${destId}?t=${Date.now()}`)
+                .then(response => response.json())
+                .then(data => {
+                    console.log(`Reload check for ${destId}:`, data);
+                    
+                    if (data.has_image) {
+                        container.innerHTML = `
+                            <img src="/destination_image/${destId}?t=${Date.now()}" 
+                                 style="width: 100%; height: 200px; object-fit: cover;" 
+                                 alt="${destName}"
+                                 class="card-img-top">
+                        `;
+                        
+                        // Update admin controls
+                        const controls = container.parentElement.querySelector('.admin-image-controls');
+                        const overlay = container.parentElement.querySelector('.admin-upload-overlay');
+                        if (controls) controls.style.display = 'block';
+                        if (overlay) overlay.style.display = 'none';
+                        
+                    } else {
+                        container.innerHTML = `
+                            <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #6c757d;">
+                                <div class="text-center">
+                                    <i class="fas fa-camera fa-2x mb-2"></i><br>
+                                    <small>No Image Available</small>
+                                </div>
+                            </div>
+                        `;
+                        
+                        // Update admin controls
+                        const controls = container.parentElement.querySelector('.admin-image-controls');
+                        const overlay = container.parentElement.querySelector('.admin-upload-overlay');
+                        if (controls) controls.style.display = 'none';
+                        if (overlay) overlay.style.display = 'block';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error reloading image:', error);
+                });
+        }, 500);
+    }
+}
+
+// Quick image preview
+document.getElementById('quickDestinationImage')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const previewContainer = document.getElementById('quickImagePreviewContainer');
+    const previewImg = document.getElementById('quickImagePreview');
+    
+    console.log('File selected:', file ? file.name : 'none');
+    
+    if (file) {
+        // Validate file size (5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            alert('File size too large! Please select an image smaller than 5MB.');
+            this.value = '';
+            previewContainer.style.display = 'none';
+            return;
+        }
+        
+        // Show preview
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImg.src = e.target.result;
+            previewContainer.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    } else {
+        previewContainer.style.display = 'none';
+    }
+});
+
+function showQuickNotification(type, message) {
+    console.log(`Notification: ${type} - ${message}`);
+    
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const icon = type === 'success' ? 'check-circle' : 'exclamation-triangle';
+    
+    const notification = document.createElement('div');
+    notification.className = `alert ${alertClass} alert-dismissible fade show position-fixed`;
+    notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; max-width: 350px;';
+    notification.innerHTML = `
+        <i class="fas fa-${icon}"></i> ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(notification);
+    
+    // Auto remove after 4 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 4000);
+}
+{% endif %}
+
+// Add hover effects
+document.querySelectorAll('.destination-card').forEach(card => {
+    card.addEventListener('mouseenter', function() {
+        this.style.transform = 'translateY(-5px)';
+        this.style.transition = 'transform 0.3s ease';
+    });
+    
+    card.addEventListener('mouseleave', function() {
+        this.style.transform = 'translateY(0)';
+    });
+});
+</script>
+{% endblock %}
